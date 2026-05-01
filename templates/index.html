@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HashCrack — Dictionary Attack Hash Cracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+
+    <!-- ── Header ── -->
+    <header>
+      <h1>HashCrack</h1>
+      <p class="tagline">Dictionary Attack Hash Cracker</p>
+    </header>
+
+    <!-- ── CARDS Info Panel (hidden by default) ── -->
+    <section id="cards-panel" style="display:none">
+      <h2 class="cards-panel-title">⚠ CARDS Algorithm Selected</h2>
+      <p>
+        CARDS is cracked under the <strong>same fair conditions</strong> as all other algorithms —
+        fixed empty joker, no salt. Despite this, it resists dictionary attacks due to its
+        internal complexity:
+      </p>
+      <ol>
+        <li>Non-linear card-value encoding of each character's ASCII value</li>
+        <li>SHA-256-seeded RNG shuffle of encoded digits</li>
+        <li>Prime factor (nextprime) multiplication</li>
+        <li>Pi-digit segment extraction and bitwise mixing</li>
+        <li>Final SHA-256 of a bitwise-NOT-masked integer</li>
+      </ol>
+      <p class="cards-panel-note">
+        The attack will run — watch it exhaust the entire wordlist and still fail.
+      </p>
+    </section>
+
+    <!-- ── Main Form Panel ── -->
+    <section class="card">
+      <form id="crack-form" novalidate>
+
+        <!-- Hash Input -->
+        <div class="form-group">
+          <label class="section-label" for="hash-input">Target Hash</label>
+          <input
+            type="text"
+            id="hash-input"
+            name="hash"
+            placeholder="Paste your hash here..."
+            class="hash-input"
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <span id="hash-error" class="error-msg"></span>
+        </div>
+
+        <!-- Algorithm Dropdown -->
+        <div class="form-group">
+          <label class="section-label" for="algo-select">Algorithm</label>
+          <select id="algo-select" name="algo" class="algo-select">
+            {% for key in ['md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512', 'sha3_256', 'sha3_512', 'blake2b', 'blake2s'] %}
+              {% if key in algo_info %}
+                <option value="{{ key }}">{{ algo_info[key].display }}</option>
+              {% endif %}
+            {% endfor %}
+            <optgroup label="── Custom ──">
+              {% if 'CARDS' in algo_info %}
+                <option value="CARDS">{{ algo_info['CARDS'].display }}</option>
+              {% endif %}
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- Wordlist Section -->
+        <div class="form-group">
+          <span class="section-label">Wordlist</span>
+          <div class="wordlist-options">
+
+            <!-- Pre-loaded wordlists -->
+            {% for wl in wordlists %}
+            <label class="radio-label">
+              <input
+                type="radio"
+                name="wordlist_name"
+                value="{{ wl.name }}"
+                {% if loop.first %}checked{% endif %}
+              >
+              <span class="radio-text">
+                {{ wl.display_name }}
+                <span class="word-count">({{ "{:,}".format(wl.word_count) }} words)</span>
+              </span>
+            </label>
+            {% endfor %}
+
+            <!-- Upload option -->
+            <label class="radio-label">
+              <input
+                type="radio"
+                name="wordlist_source"
+                value="upload"
+                id="upload-radio"
+              >
+              <span class="radio-text">Upload custom wordlist</span>
+            </label>
+
+            <div id="file-input-wrapper" class="file-input-wrapper disabled">
+              <input
+                type="file"
+                id="file-input"
+                name="file"
+                accept=".txt"
+                disabled
+              >
+            </div>
+
+          </div>
+          <span id="wordlist-error" class="error-msg"></span>
+        </div>
+
+        <!-- Crack Button -->
+        <button type="submit" id="crack-btn" class="crack-btn">CRACK HASH</button>
+
+      </form>
+    </section>
+
+    <!-- ── Result Panel (hidden by default) ── -->
+    <section id="result-panel" style="display:none" class="card">
+
+      <!-- Loading State -->
+      <div id="result-loading" style="display:none" class="result-loading">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Cracking... please wait</span>
+      </div>
+
+      <!-- Success State -->
+      <div id="result-success" style="display:none">
+        <h2 class="result-heading result-heading--success">✓ PASSWORD FOUND</h2>
+        <span id="result-password" class="password-display mono"></span>
+        <p class="result-meta">
+          Algorithm: <strong id="result-algo"></strong> &nbsp;|&nbsp;
+          Wordlist: <strong id="result-wordlist"></strong> &nbsp;|&nbsp;
+          Words checked: <strong id="result-words-checked"></strong>
+        </p>
+      </div>
+
+      <!-- Failure State -->
+      <div id="result-failure" style="display:none">
+        <h2 class="result-heading result-heading--failure">✗ Password Not Found in Wordlist</h2>
+        <p class="result-meta">
+          Algorithm: <strong id="result-failure-algo"></strong> &nbsp;|&nbsp;
+          Wordlist: <strong id="result-failure-wordlist"></strong> &nbsp;|&nbsp;
+          Words checked: <strong id="result-failure-words-checked"></strong>
+        </p>
+        <p id="cards-note" style="display:none" class="cards-result-note">
+          This is expected — CARDS is designed to resist cracking.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- ── Footer ── -->
+    <footer>
+      <p>HashCrack &mdash; CARDS: a custom algorithm that resists dictionary attacks by design, not by salt.</p>
+    </footer>
+
+  </div>
+
+  <script src="{{ url_for('static', filename='crack.js') }}"></script>
+</body>
+</html>
